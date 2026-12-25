@@ -95,4 +95,4 @@ python3 cleanup_chapter_covers.py --db ./config/kavita.db --covers-dir ./config/
 
 ## 라이선스
 
-이 저장소와 빌드되는 Docker 이미지는 업스트림 [Kareadita/Kavita](https://github.com/Kareadita/Kavita)와 동일하게 **GNU General Public License v3.0 (GPL-3.0)**을 따릅니다. 자세한 내용은 [LICENSE](./LICENSE)를 참고하세요.
+이 저장소와 빌드되는 Docker 이미지는 업스트림 [Kareadita/Kavita](https://github.com/Kareadita/Kavita)와 동일하게 **GNU General Public License v3.0**(GPL-3.0)을 따릅니다. 자세한 내용은 [LICENSE](./LICENSE)를 참고하세요.
