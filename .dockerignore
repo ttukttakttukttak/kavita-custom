@@ -1,0 +1,14 @@
+kavita.db*
+*.db
+*.db-shm
+*.db-wal
+config/
+library/
+backups/
+.env
+*.bak
+*.tmp
+*.log
+.git
+.github
+__pycache__

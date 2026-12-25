@@ -1,0 +1,281 @@
+/*
+ * Kavita custom stylesheet: render Chapters/Issues/Specials as a clean compact list
+ * instead of thumbnail cards (avoids broken cover icons for chapters without covers).
+ * Scoped strictly to pure chapter containers on Series Detail and Volume Detail pages.
+ */
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"])) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.35rem !important;
+  padding: 0.5rem 0 1.25rem 0 !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  > :is(app-entity-card, app-chapter-card, app-next-expected-card) {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .card-item-container.card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 2.75rem !important;
+  padding: 0 0.5rem 0 0.65rem !important;
+  gap: 0.6rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0.375rem !important;
+  overflow: visible !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .card-item-container.card:hover {
+  background-color: var(--elevation-layer2, rgba(255, 255, 255, 0.06)) !important;
+  border-color: var(--primary-color-darkest-shade, rgba(74, 198, 148, 0.4)) !important;
+}
+
+/* Hide cover image and card overlay backdrop */
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .overlay
+  :is(app-image, .card-overlay) {
+  display: none !important;
+}
+
+/* Left control strip */
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .overlay {
+  position: static !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  width: auto !important;
+  height: auto !important;
+  flex-shrink: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  order: 1 !important;
+}
+
+/* Bulk selection checkbox */
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .bulk-mode,
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .bulk-mode.always-show {
+  position: static !important;
+  visibility: visible !important;
+  width: auto !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  opacity: 0.4;
+  order: 1 !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  :is(.card-item-container.card:hover .bulk-mode, .bulk-mode.always-show) {
+  opacity: 1 !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .bulk-mode
+  input[type="checkbox"] {
+  margin: 0 !important;
+  width: 1.05rem !important;
+  height: 1.05rem !important;
+  cursor: pointer;
+}
+
+/* Compact read button */
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .overlay-information {
+  position: static !important;
+  display: flex !important;
+  visibility: visible !important;
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  order: 2 !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .overlay-information--centered {
+  position: static !important;
+  transform: none !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0.375rem !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .overlay-information--centered:hover {
+  background-color: var(--primary-color) !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .overlay-information--centered
+  .card-title.read-btn {
+  padding: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .overlay-information--centered
+  div {
+  width: 1.85rem !important;
+  height: 1.85rem !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .overlay-information--centered
+  div
+  i {
+  font-size: 0.9rem !important;
+  line-height: 1.85rem !important;
+}
+
+/* Unread indicator dot */
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .badge-container {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  display: flex !important;
+  align-items: center !important;
+  order: 3 !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .not-read-badge {
+  position: static !important;
+  transform: none !important;
+  width: 0.5rem !important;
+  height: 0.5rem !important;
+  border-radius: 50% !important;
+  background-color: var(--primary-color) !important;
+  flex-shrink: 0 !important;
+}
+
+/* Optional badges/indicators inside overlay */
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  :is(.count, .source-badge, .download, .error-banner) {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  order: 4 !important;
+}
+
+/* Thin progress bar pinned to bottom of row */
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .progress-banner {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 3px !important;
+  margin: 0 !important;
+  border-radius: 0 0 0.375rem 0.375rem !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .progress-banner
+  p {
+  margin: 0 !important;
+  height: 3px !important;
+}
+
+/* Keep hover meta-title popup hidden so row height stays uniform and action menu stays right-aligned */
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .card-body.meta-title,
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .overlay:hover
+  + .meta-title {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+/* Chapter title link & right action menu */
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .card-title-container {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.5rem !important;
+  padding: 0 !important;
+  order: 2 !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .card-title-container
+  .card-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0.6rem 0.25rem !important;
+  font-size: 0.92rem !important;
+  text-align: left !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .card-title-container
+  .card-title
+  a {
+  text-align: left !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .card-actions {
+  visibility: visible !important;
+  opacity: 0.75;
+  flex-shrink: 0 !important;
+}
+
+:is(app-series-detail, app-volume-detail)
+  .card-container:has(a[href*="/chapter/"]):not(:has(a[href*="/volume/"]))
+  .card-item-container.card:hover
+  .card-actions {
+  opacity: 1 !important;
+}

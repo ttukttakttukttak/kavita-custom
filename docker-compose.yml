@@ -1,0 +1,17 @@
+services:
+  kavita:
+    image: ghcr.io/ttukttakttukttak/kavita-custom:latest
+    # 로컬에서 직접 빌드하려면 아래 주석을 해제하세요.
+    # build: .
+    container_name: kavita
+    environment:
+      # - TZ=Asia/Seoul
+      - KAVITA_SKIP_CHAPTER_COVERS=true
+    volumes:
+      - ./config:/kavita/config
+      - ./library:/manga
+      # 필요에 따라 라이브러리 볼륨을 추가하세요.
+      # - /path/to/comics:/comics
+    ports:
+      - "5000:5000"
+    restart: unless-stopped

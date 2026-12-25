@@ -1,0 +1,147 @@
+--- a/Kavita.Services/MetadataService.cs
++++ b/Kavita.Services/MetadataService.cs
+@@ -50,6 +50,108 @@
+     : IMetadataService
+ {
+     private readonly List<SignalRMessageDto> _updateEvents = new List<SignalRMessageDto>();
++    private static int _loggedSkipChapterCovers;
++
++    private static bool ShouldSkipNonRepresentativeChapterCovers()
++    {
++        var env = Environment.GetEnvironmentVariable("KAVITA_SKIP_CHAPTER_COVERS");
++        return !string.Equals(env, "false", StringComparison.OrdinalIgnoreCase) &&
++               !string.Equals(env, "0", StringComparison.OrdinalIgnoreCase);
++    }
++
++    /// <summary>
++    /// Returns the chapter IDs whose cover images are needed for Series/Volume representative covers or locked covers.
++    /// </summary>
++    private static HashSet<int> GetRequiredCoverChapterIds(Series series)
++    {
++        var required = new HashSet<int>();
++        var volumes = (series.Volumes ?? [])
++            .OrderBy(v => v.MinNumber, ChapterSortComparerDefaultLast.Default)
++            .ToList();
++
++        foreach (var volume in volumes)
++        {
++            var chapters = volume.Chapters ?? [];
++            if (!volume.CoverImageLocked)
++            {
++                var volumeCoverChapter = GetVolumeCoverChapter(volume);
++                if (volumeCoverChapter != null)
++                {
++                    required.Add(volumeCoverChapter.Id);
++                }
++            }
++
++            foreach (var chapter in chapters)
++            {
++                if (chapter.CoverImageLocked)
++                {
++                    required.Add(chapter.Id);
++                }
++            }
++        }
++
++        if (series.CoverImageLocked) return required;
++
++        var firstVolume = volumes.GetCoverImage(series.Format);
++        if (firstVolume == null) return required;
++
++        if (firstVolume.MinNumber.Is(Scanner.Parser.SpecialVolumeNumber) && volumes.Count > 1)
++        {
++            firstVolume = volumes[1];
++        }
++
++        if (firstVolume.MinNumber.Is(0f) && volumes.Count > 1)
++        {
++            firstVolume = volumes[1];
++        }
++
++        var firstVolChapters = (firstVolume.Chapters ?? [])
++            .OrderBy(c => c.SortOrder)
++            .ToList();
++
++        if (firstVolChapters.Count > 1 && firstVolChapters.Exists(c => c.IsSpecial))
++        {
++            var nonSpecial = firstVolChapters.Find(c => !c.IsSpecial);
++            if (nonSpecial != null) required.Add(nonSpecial.Id);
++            required.Add(firstVolChapters[0].Id);
++            return required;
++        }
++
++        if (volumes.TrueForAll(v => v.MinNumber.IsNot(Scanner.Parser.LooseLeafVolumeNumber)))
++        {
++            return required;
++        }
++
++        if (volumes.Count >= 1 && volumes[0].MinNumber.IsNot(Scanner.Parser.LooseLeafVolumeNumber))
++        {
++            var looseLeafChapters = volumes
++                .Where(v => v.MinNumber.Is(Scanner.Parser.LooseLeafVolumeNumber))
++                .SelectMany(v => (v.Chapters ?? []).Where(c2 => !c2.IsSpecial))
++                .OrderBy(c => c.SortOrder)
++                .ToList();
++
++            if (looseLeafChapters.Count > 0 && volumes[0].MinNumber > looseLeafChapters[0].MinNumber)
++            {
++                var picked = looseLeafChapters.Find(c => c.SortOrder.Is(1f)) ?? looseLeafChapters[0];
++                required.Add(picked.Id);
++            }
++            return required;
++        }
++
++        var looseLeafVol = volumes.FirstOrDefault(v => v.MinNumber.Is(Scanner.Parser.LooseLeafVolumeNumber));
++        if (looseLeafVol != null)
++        {
++            var chpts = (looseLeafVol.Chapters ?? [])
++                .Where(c => !c.IsSpecial)
++                .OrderBy(c => c.MinNumber, ChapterSortComparerDefaultLast.Default)
++                .ToList();
++
++            var picked = chpts.Find(c => c.MinNumber.Is(1f)) ?? chpts.FirstOrDefault();
++            if (picked != null) required.Add(picked.Id);
++        }
++
++        return required;
++    }
+ 
+     /// <summary>
+     /// Updates the metadata for a Chapter
+@@ -261,6 +363,17 @@
+         logger.LogDebug("[MetadataService] Processing cover image generation for series: {SeriesName}", series.OriginalName);
+         try
+         {
++            var skipChapterCovers = ShouldSkipNonRepresentativeChapterCovers();
++            HashSet<int>? requiredChapterIds = null;
++            if (skipChapterCovers)
++            {
++                if (Interlocked.Exchange(ref _loggedSkipChapterCovers, 1) == 0)
++                {
++                    logger.LogInformation("[MetadataService] Custom patch active: skipping non-representative chapter cover generation (KAVITA_SKIP_CHAPTER_COVERS=true)");
++                }
++                requiredChapterIds = GetRequiredCoverChapterIds(series);
++            }
++
+             var totalVolumes = series.Volumes.Count;
+             var volumeIndex = 0;
+             // Any, not the first in list order: the list is not sorted the way cover selection is
+@@ -270,6 +383,17 @@
+                 var anyChapterUpdated = false;
+                 foreach (var chapter in volume.Chapters)
+                 {
++                    if (requiredChapterIds != null && !requiredChapterIds.Contains(chapter.Id))
++                    {
++                        if (!chapter.CoverImageLocked && chapter.CoverImageFileId != null)
++                        {
++                            await imageFileService.ClearCoverAsync(chapter, commit: false, ct);
++                            chapter.CoverFileWriteTimeUtc = null;
++                            unitOfWork.ChapterRepository.Update(chapter);
++                        }
++                        continue;
++                    }
++
+                     anyChapterUpdated |= await UpdateChapterCoverImageAsync(chapter, forceUpdate, forceColorScape, ct);
+                 }
+ 
