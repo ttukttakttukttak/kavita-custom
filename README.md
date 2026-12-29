@@ -1,6 +1,6 @@
 # kavita-custom
 
-시리즈·볼륨 대표 커버와 잠긴 커버만 유지하고, **비대표 회차(챕터)별 커버 생성을 건너뛰도록 패치한 Kavita `v0.9.2` 커스텀 빌드**입니다.  
+시리즈·볼륨 대표 커버와 잠긴 커버만 유지하고, **비대표 회차(챕터)별 커버 생성을 건너뛰도록** 하며, **EPUB 파일명에 권·화(`v1 c0001` 등)가 명시된 경우 메타데이터를 유지한 채 파일명의 권·화 번호로 묶도록** 패치한 Kavita `v0.9.2` 커스텀 빌드입니다.  
 기존 `kavita.db`, 읽기 진행도(`AppUserProgresses`), OPDS, Mihon Kavita 확장 및 웹 UI와 그대로 호환됩니다.
 
 ## 구성 파일
@@ -8,6 +8,12 @@
 - `patches/skip-chapter-covers.patch`: `Kavita.Services/MetadataService.cs` (`v0.9.2`) 패치 파일
   - 환경변수 `KAVITA_SKIP_CHAPTER_COVERS`로 동작을 제어합니다(이미지 기본값: `true`).
   - `KAVITA_SKIP_CHAPTER_COVERS=false` 또는 `0`으로 설정하면 기존 공식 동작으로 돌아갑니다.
+- `patches/epub-filename-vol-chap.patch`: `Kavita.Services` (`v0.9.2`) EPUB 파일명 권·화 파싱 패치 파일
+  - `Scanner/BookParser.cs`: 메타데이터 읽기가 켜져 있어도 파일명에서 권과 화가 모두 파싱되면 `Volumes`/`Chapters`(및 `ComicInfo.Volume`/`ComicInfo.Number`)만 파일명 값으로 덮어씁니다. 작가·줄거리·태그 등 나머지 OPF 메타데이터는 그대로 유지됩니다.
+  - `EntityNamingService.cs`: 도서·라이트노벨 라이브러리에서 한 권에 여러 화가 묶인 경우 첫 화 제목 대신 표준 권 이름(`Volume 1` 등)으로 표시합니다.
+  - `SeriesService.cs`: 도서·라이트노벨 라이브러리에서도 화 번호가 부여된 챕터가 있을 때 회차(챕터) 탭에 표시합니다.
+  - 환경변수 `KAVITA_EPUB_FILENAME_VOL_CHAP`로 동작을 제어합니다(이미지 기본값: `true`).
+  - `KAVITA_EPUB_FILENAME_VOL_CHAP=false` 또는 `0`으로 설정하면 기존 공식 동작으로 돌아갑니다.
 - `wwwroot/custom-chapter-list.css`: 시리즈·볼륨 상세 화면의 회차(`호`/`챕터`/`스페셜`) 탭을 썸네일 카드 대신 컴팩트한 리스트 뷰로 표시하는 커스텀 CSS (`/kavita/wwwroot/index.html`에 자동 주입)
 - `Dockerfile`: `Kareadita/Kavita` `v0.9.2` 소스에서 `Kavita.Services.dll`(및 `.pdb`)만 빌드해 고정 digest 공식 이미지(`jvmilazz0/kavita@sha256:699638256eaf484bb634deb9a68dbf93b9aeb77562bfe2f90c9b57dbdfff2571`)에 덮어씌우고, `custom-chapter-list.css`를 주입하는 멀티스테이지 빌드 파일
 - `cleanup_chapter_covers.py`: Python 3 표준 라이브러리만으로 작성된 기존 회차 커버 정리 스크립트 (기본값 dry-run, `--execute` 지정 시 실제 적용)
@@ -49,6 +55,7 @@ docker pull ghcr.io/ttukttakttukttak/kavita-custom:latest
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
 | `KAVITA_SKIP_CHAPTER_COVERS` | `true` | `false` 또는 `0`으로 설정하면 비대표 회차 커버 생성을 건너뛰는 패치를 비활성화합니다. |
+| `KAVITA_EPUB_FILENAME_VOL_CHAP` | `true` | `false` 또는 `0`으로 설정하면 EPUB 파일명 권·화 파싱 패치를 비활성화합니다. |
 
 ## 기존 회차 커버 정리 (`cleanup_chapter_covers.py`)
 
@@ -79,7 +86,7 @@ python3 cleanup_chapter_covers.py --db ./config/kavita.db --covers-dir ./config/
 ## 롤백 방법
 
 1. **이미지 교체 없이 기존 동작만 임시 복구**  
-   컨테이너 환경변수에 `KAVITA_SKIP_CHAPTER_COVERS=false`를 설정하고 재기동합니다.
+   컨테이너 환경변수에 `KAVITA_SKIP_CHAPTER_COVERS=false` 또는 `KAVITA_EPUB_FILENAME_VOL_CHAP=false`를 설정하고 재기동합니다.
 
 2. **공식 이미지로 완전 롤백**  
    `docker-compose.yml`에서 `image:`를 `jvmilazz0/kavita:0.9.2`(또는 `jvmilazz0/kavita:latest`)로 되돌린 뒤 다시 실행합니다.
@@ -91,7 +98,7 @@ python3 cleanup_chapter_covers.py --db ./config/kavita.db --covers-dir ./config/
 ## 참고 사항
 
 - 현재 패치와 `Dockerfile` 베이스 이미지 digest는 Kavita **`v0.9.2`** 기준으로 고정되어 있습니다.
-- 상위 버전으로 업데이트할 때는 `patches/skip-chapter-covers.patch`의 적용 가능 여부를 확인하고, `Dockerfile`의 `KAVITA_TAG`와 베이스 이미지 digest를 함께 갱신해야 합니다.
+- 상위 버전으로 업데이트할 때는 `patches/skip-chapter-covers.patch`와 `patches/epub-filename-vol-chap.patch`의 적용 가능 여부를 확인하고, `Dockerfile`의 `KAVITA_TAG`와 베이스 이미지 digest를 함께 갱신해야 합니다.
 
 ## 라이선스
 

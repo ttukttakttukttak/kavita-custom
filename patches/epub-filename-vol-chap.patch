@@ -1,0 +1,109 @@
+diff --git a/Kavita.Services/EntityNamingService.cs b/Kavita.Services/EntityNamingService.cs
+index 0bbed1d..701b90c 100644
+--- a/Kavita.Services/EntityNamingService.cs
++++ b/Kavita.Services/EntityNamingService.cs
+@@ -13,6 +13,13 @@ namespace Kavita.Services;
+ 
+ public partial class EntityNamingService : IEntityNamingService
+ {
++    private static bool ShouldUseEpubFilenameVolChap()
++    {
++        var env = Environment.GetEnvironmentVariable("KAVITA_EPUB_FILENAME_VOL_CHAP");
++        return !string.Equals(env, "false", StringComparison.OrdinalIgnoreCase) &&
++               !string.Equals(env, "0", StringComparison.OrdinalIgnoreCase);
++    }
++
+     private const string DefaultVolumeLabel = "Volume {0}";
+     private const string DefaultChapterLabel = "Chapter {0}";
+     private const string DefaultIssueLabel = "Issue {0}{1}";
+@@ -93,6 +100,11 @@ public partial class EntityNamingService : IEntityNamingService
+ 
+         if (libraryType is LibraryType.Book or LibraryType.LightNovel)
+         {
++            if (ShouldUseEpubFilenameVolChap() && volume.Chapters.Count > 1)
++            {
++                return FormatStandardVolumeName(volume.Name, volumeLabel);
++            }
++
+             return FormatBookVolumeName(volume);
+         }
+ 
+diff --git a/Kavita.Services/Scanner/BookParser.cs b/Kavita.Services/Scanner/BookParser.cs
+index dc15d1b..9808f64 100644
+--- a/Kavita.Services/Scanner/BookParser.cs
++++ b/Kavita.Services/Scanner/BookParser.cs
+@@ -1,4 +1,5 @@
+ ﻿using System.IO;
++using System;
+ using Kavita.API.Services;
+ using Kavita.Models.Entities.Enums;
+ using Kavita.Models.Metadata;
+@@ -9,6 +10,13 @@ namespace Kavita.Services.Scanner;
+ 
+ public class BookParser(IDirectoryService directoryService, IBookService bookService, BasicParser basicParser) : DefaultParser(directoryService)
+ {
++    private static bool ShouldUseEpubFilenameVolChap()
++    {
++        var env = Environment.GetEnvironmentVariable("KAVITA_EPUB_FILENAME_VOL_CHAP");
++        return !string.Equals(env, "false", StringComparison.OrdinalIgnoreCase) &&
++               !string.Equals(env, "0", StringComparison.OrdinalIgnoreCase);
++    }
++
+     public override ParseInfoResult Parse(string filePath, string rootPath, string libraryRoot, LibraryType type, bool enableMetadata = true, ComicInfo? comicInfo = null)
+     {
+         ParserInfo? info;
+@@ -69,6 +77,25 @@ public class BookParser(IDirectoryService directoryService, IBookService bookSer
+             }
+         }
+ 
++        if (enableMetadata && ShouldUseEpubFilenameVolChap())
++        {
++            var fileName = directoryService.FileSystem.Path.GetFileNameWithoutExtension(filePath);
++            var parsedVolume = Parser.ParseVolume(fileName, type);
++            var parsedChapter = Parser.ParseChapter(fileName, type);
++
++            if (!Parser.IsLooseLeafVolume(parsedVolume) && !Parser.IsDefaultChapter(parsedChapter))
++            {
++                info.Volumes = parsedVolume;
++                info.Chapters = parsedChapter;
++
++                if (info.ComicInfo != null)
++                {
++                    info.ComicInfo.Volume = parsedVolume;
++                    info.ComicInfo.Number = parsedChapter;
++                }
++            }
++        }
++
+         FinalizeNumbers(info);
+         ParseExternalIdsFromNotesAndWeblinks(info);
+ 
+diff --git a/Kavita.Services/SeriesService.cs b/Kavita.Services/SeriesService.cs
+index eb6ea0c..3cff84c 100644
+--- a/Kavita.Services/SeriesService.cs
++++ b/Kavita.Services/SeriesService.cs
+@@ -600,7 +600,9 @@ public class SeriesService(
+         }
+ 
+         // Don't show chapter -100000 (aka single volume chapters) in the Chapters tab or books that are just single numbers (they show as volumes)
+-        IEnumerable<ChapterDto> retChapters = bookTreatment ? [] : chapters.Where(ShouldIncludeChapter);
++        IEnumerable<ChapterDto> retChapters = bookTreatment && !ShouldUseEpubFilenameVolChap()
++            ? []
++            : chapters.Where(ShouldIncludeChapter);
+ 
+         var storylineChapters = volumes
+             .WhereLooseLeaf()
+@@ -636,6 +638,13 @@ public class SeriesService(
+         return !chapter.IsSpecial && chapter.MinNumber.IsNot(Parser.DefaultChapterNumber);
+     }
+ 
++    private static bool ShouldUseEpubFilenameVolChap()
++    {
++        var env = Environment.GetEnvironmentVariable("KAVITA_EPUB_FILENAME_VOL_CHAP");
++        return !string.Equals(env, "false", StringComparison.OrdinalIgnoreCase) &&
++               !string.Equals(env, "0", StringComparison.OrdinalIgnoreCase);
++    }
++
+     /// <summary>
+     /// Returns all related series against the passed series Id
+     /// </summary>
